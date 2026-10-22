@@ -100,8 +100,9 @@ async function sendEmailViaGmailAPI({ to, subject, text }) {
     if (!GMAIL_USER_EMAIL) missing.push('GMAIL_USER');
 
     if (missing.length > 0) {
-        console.warn(`⚠️ [Gmail API] Credentials missing in Render: ${missing.join(', ')}`);
-        return;
+        const error = new Error(`Gmail OTP configuration missing: ${missing.join(', ')}`);
+        console.warn(`⚠️ [Gmail API] ${error.message}`);
+        throw error;
     }
 
     try {
@@ -148,6 +149,7 @@ async function sendEmailViaGmailAPI({ to, subject, text }) {
         return response.data;
     } catch (err) {
         console.error(`[Gmail API] Error to=${to}:`, err.response?.data || err.message);
+        throw err;
     }
 }
 
