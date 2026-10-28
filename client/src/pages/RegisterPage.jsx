@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 import { registerUser } from '../services/api';
 
 export default function RegisterPage() {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirmPassword: '', address: '' });
   const [error, setError] = useState('');
 
@@ -16,8 +18,9 @@ export default function RegisterPage() {
     setError('');
     if (form.password !== form.confirmPassword) { setError('Passwords do not match'); return; }
     try {
-      await registerUser(form);
-      navigate('/verify-otp', { state: { email: form.email, from: 'register' } });
+      const res = await registerUser(form);
+      login(res.data.user, res.data.token);
+      navigate('/');
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
     }

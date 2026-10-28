@@ -36,12 +36,6 @@ export const loginGoogle = (credential) =>
 export const register = (payload) =>
   request('/api/register', { method: 'POST', body: JSON.stringify(payload) });
 
-export const verifyOtp = (email, code) =>
-  request('/api/verify-otp', { method: 'POST', body: JSON.stringify({ email, code }) });
-
-export const resendOtp = (email) =>
-  request('/api/resend-otp', { method: 'POST', body: JSON.stringify({ email }) });
-
 // User
 export const getMe = () =>
   request('/api/me');

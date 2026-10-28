@@ -1,14 +1,10 @@
 module.exports = ({
     User,
-    Otp,
     hasher,
     dbConnectedRef,
     normalizeEmail,
     isValidObjectId,
     logLoginAttempt,
-    logOtpVerification,
-    sendEmailViaGmailAPI,
-    GMAIL_REFRESH_TOKEN,
     googleClient,
     GOOGLE_CLIENT_ID,
     createAccessToken,
@@ -42,28 +38,8 @@ module.exports = ({
 
             await user.save();
 
-            const otpCode = String(Math.floor(100000 + Math.random() * 900000));
-            const otpExpiry = new Date(Date.now() + 1000 * 60 * 10);
-
-            try {
-                await Otp.create({ email: lowerEmail, code: otpCode, expiresAt: otpExpiry });
-                if (!GMAIL_REFRESH_TOKEN) {
-                    throw new Error('Gmail OTP is not configured');
-                }
-                await sendEmailViaGmailAPI({
-                    to: lowerEmail,
-                    subject: '[FitShoes] Xác thực tài khoản',
-                    text: `Chào ${String(name).trim()},\n\nMã xác thực của bạn là: ${otpCode}\n\nMã sẽ hết hạn trong 10 phút.\n\nTrân trọng,\nFitShoes Team`
-                });
-                console.log(`Register OTP sent via Gmail API to ${lowerEmail}`);
-            } catch (e) {
-                await Otp.deleteMany({ email: lowerEmail });
-                await User.deleteOne({ _id: user._id });
-                console.error('Failed to create/send OTP', e && e.message);
-                return res.status(503).json({ success: false, message: 'Không thể gửi mã OTP, vui lòng thử lại sau' });
-            }
-
-            return res.status(201).json({ success: true, message: 'Đăng ký thành công. Vui lòng kiểm tra email để xác thực.', email: lowerEmail });
+            const token = createAccessToken(user);
+            return res.status(201).json({ success: true, message: 'Đăng ký thành công', token, user: sanitizeUser(user) });
 
         } catch (err) {
             console.error(err);
@@ -94,27 +70,8 @@ module.exports = ({
 
             logLoginAttempt(normalizedEmail, true, req.ip, 'password');
 
-            try {
-                const otpCode = String(Math.floor(100000 + Math.random() * 900000));
-                const otpExpiry = new Date(Date.now() + 1000 * 60 * 10);
-                await Otp.create({ email: user.email, code: otpCode, expiresAt: otpExpiry });
-
-                if (!GMAIL_REFRESH_TOKEN) {
-                    throw new Error('Gmail OTP is not configured');
-                }
-                await sendEmailViaGmailAPI({
-                        to: user.email,
-                        subject: 'FitShoes - Your verification code',
-                        text: `Your verification code is ${otpCode}. It will expire in 10 minutes.`
-                    });
-                console.log(`Login OTP sent via Gmail API to ${user.email}`);
-            } catch (e) {
-                await Otp.deleteMany({ email: user.email });
-                console.error('Failed to create/send OTP', e && e.message);
-                return res.status(503).json({ success: false, message: 'Không thể gửi mã OTP, vui lòng thử lại sau' });
-            }
-
-            return res.json({ success: true, needOtp: true, email: user.email });
+            const token = createAccessToken(user);
+            return res.json({ success: true, token, user: sanitizeUser(user) });
 
         } catch (err) {
             console.error(err);
@@ -187,84 +144,6 @@ module.exports = ({
         } catch (err) {
             console.error('[Google Login Error] Fatal Exception:', err.message);
             return res.status(500).json({ success: false, message: 'Lỗi server', details: err.message });
-        }
-    },
-
-    verifyOtp: async (req, res) => {
-        try {
-            const { email, code } = req.body || {};
-            if (!email || !code) return res.status(400).json({ success: false, message: 'Missing email or code' });
-
-            const normalizedEmail = normalizeEmail(email);
-            const cleanCode = String(code).trim();
-            const record = await Otp.findOne({ email: normalizedEmail, code: cleanCode });
-            if (!record) {
-                logOtpVerification(normalizedEmail, false);
-                return res.status(400).json({ success: false, message: 'Invalid code' });
-            }
-            if (record.expiresAt < new Date()) {
-                await Otp.deleteOne({ _id: record._id });
-                logOtpVerification(normalizedEmail, false);
-                return res.status(400).json({ success: false, message: 'Code expired' });
-            }
-
-            await Otp.deleteOne({ _id: record._id });
-            const user = await User.findOne({ email: normalizedEmail });
-            if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-
-            const token = createAccessToken(user);
-
-            logOtpVerification(normalizedEmail, true);
-            return res.json({
-                success: true,
-                token,
-                user: sanitizeUser(user)
-            });
-        } catch (err) {
-            console.error('Error in /api/verify-otp', err);
-            return res.status(500).json({ success: false, message: 'Lỗi server' });
-        }
-    },
-
-    resendOtp: async (req, res) => {
-        try {
-            const { email } = req.body || {};
-            if (!email) return res.status(400).json({ success: false, message: 'Missing email' });
-
-            const cleanEmail = normalizeEmail(email);
-            const user = await User.findOne({ email: cleanEmail });
-            if (!user) return res.status(400).json({ success: false, message: 'Người dùng không tồn tại' });
-
-            await Otp.deleteMany({ email: cleanEmail });
-
-            const otpCode = String(Math.floor(100000 + Math.random() * 900000));
-            const otpExpiry = new Date(Date.now() + 1000 * 60 * 10);
-
-            try {
-                await Otp.create({ email: cleanEmail, code: otpCode, expiresAt: otpExpiry });
-            } catch (e) {
-                console.error('Failed to create new OTP record', e && e.message);
-                return res.status(500).json({ success: false, message: 'Không thể tạo mã xác thực' });
-            }
-
-            try {
-                if (!GMAIL_REFRESH_TOKEN) throw new Error('Gmail OTP is not configured');
-                await sendEmailViaGmailAPI({
-                    to: cleanEmail,
-                    subject: 'FitShoes - Mã xác thực mới',
-                    text: `Mã xác thực mới của bạn là: ${otpCode}\n\nMã sẽ hết hạn trong 10 phút.\n\nVui lòng không chia sẻ mã này với ai khác.`
-                });
-                console.log(`Resend OTP sent via Gmail API to ${cleanEmail}`);
-            } catch (e) {
-                await Otp.deleteMany({ email: cleanEmail });
-                console.error('Failed to send replacement OTP', e && e.message);
-                return res.status(503).json({ success: false, message: 'Không thể gửi mã OTP, vui lòng thử lại sau' });
-            }
-
-            return res.json({ success: true, message: 'Mã xác thực mới đã được gửi' });
-        } catch (err) {
-            console.error('Error in /api/resend-otp', err);
-            return res.status(500).json({ success: false, message: 'Lỗi server' });
         }
     },
 

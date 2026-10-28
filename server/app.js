@@ -12,7 +12,6 @@ const rateLimit = require('express-rate-limit');
 const PasswordHasher = require('./PasswordHasher');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('./models/User');
-const Otp = require('./models/Otp');
 const Order = require('./models/Order');
 const Product = require('./models/Product');
 const { buildProductPayload, loadStaticProducts } = require('./utils/productUtils');
@@ -33,22 +32,9 @@ const createAdminRoutes = require('./routes/admin.routes');
 const chatbotRoutes = require('./routes/chatbot');
 const logHttpRequest = require('./middleware/httpLogger');
 const logError = require('./middleware/errorLogger');
-const { logLoginAttempt, logOtpVerification } = require('./middleware/authLogger');
+const { logLoginAttempt } = require('./middleware/authLogger');
 const { logProductAdd, logProductDelete, logProductUpdate } = require('./middleware/auditLogger');
 
-const GMAIL_CLIENT_ID = process.env.GOOGLE_API_CLIENT_ID || '';
-const GMAIL_CLIENT_SECRET = process.env.GOOGLE_API_CLIENT_SECRET || '';
-const GMAIL_REFRESH_TOKEN = process.env.GOOGLE_API_REFRESH_TOKEN || '';
-const GMAIL_USER_EMAIL = process.env.GMAIL_USER || '';
-const GMAIL_USER = GMAIL_USER_EMAIL;
-const mailTransporter = null;
-
-console.log('[Gmail API Config] Status:', {
-    clientId: !!GMAIL_CLIENT_ID,
-    clientSecret: !!GMAIL_CLIENT_SECRET,
-    refreshToken: !!GMAIL_REFRESH_TOKEN,
-    userEmail: !!GMAIL_USER_EMAIL
-});
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -91,67 +77,6 @@ if (GOOGLE_CLIENT_ID) {
 
 let lastGoogleLogin = null;
 let dbConnected = false;
-
-async function sendEmailViaGmailAPI({ to, subject, text }) {
-    const missing = [];
-    if (!GMAIL_CLIENT_ID) missing.push('GOOGLE_API_CLIENT_ID');
-    if (!GMAIL_CLIENT_SECRET) missing.push('GOOGLE_API_CLIENT_SECRET');
-    if (!GMAIL_REFRESH_TOKEN) missing.push('GOOGLE_API_REFRESH_TOKEN');
-    if (!GMAIL_USER_EMAIL) missing.push('GMAIL_USER');
-
-    if (missing.length > 0) {
-        const error = new Error(`Gmail OTP configuration missing: ${missing.join(', ')}`);
-        console.warn(`⚠️ [Gmail API] ${error.message}`);
-        throw error;
-    }
-
-    try {
-        const oauth2Client = new OAuth2Client(GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, 'https://developers.google.com/oauthplayground');
-        oauth2Client.setCredentials({ refresh_token: GMAIL_REFRESH_TOKEN });
-
-        const accessTokenRes = await oauth2Client.getAccessToken();
-        const accessToken = accessTokenRes.token;
-
-        if (!accessToken) {
-            throw new Error('Failed to generate Gmail API Access Token');
-        }
-
-        const utf8Subject = `=?utf-8?B?${Buffer.from(subject).toString('base64')}?=`;
-        const messageParts = [
-            `From: FitShoes <${GMAIL_USER_EMAIL}>`,
-            `To: ${to}`,
-            `Content-Type: text/plain; charset=utf-8`,
-            `MIME-Version: 1.0`,
-            `Subject: ${utf8Subject}`,
-            '',
-            text,
-        ];
-        const message = messageParts.join('\r\n');
-
-        const encodedMessage = Buffer.from(message)
-            .toString('base64')
-            .replace(/\+/g, '-')
-            .replace(/\//g, '_')
-            .replace(/=+$/, '');
-
-        const response = await axios.post(
-            `https://gmail.googleapis.com/gmail/v1/users/me/messages/send`,
-            { raw: encodedMessage },
-            {
-                headers: {
-                    'Authorization': `Bearer ${accessToken}`,
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
-
-        console.log(`[Gmail API] Email Success: to=${to}, id=${response.data.id}`);
-        return response.data;
-    } catch (err) {
-        console.error(`[Gmail API] Error to=${to}:`, err.response?.data || err.message);
-        throw err;
-    }
-}
 
 const FE_ORIGINS = (process.env.FE_ORIGINS || 'http://localhost:5173,http://localhost:8081').split(',').map(s => s.trim());
 
@@ -221,16 +146,12 @@ const ZALOPAY = {
 
 const authRoutes = createAuthRoutes({
     User,
-    Otp,
     authLimiter,
     hasher,
     dbConnectedRef: () => dbConnected,
     normalizeEmail,
     isValidObjectId,
     logLoginAttempt,
-    logOtpVerification,
-    sendEmailViaGmailAPI,
-    GMAIL_REFRESH_TOKEN,
     googleClient,
     GOOGLE_CLIENT_ID,
     createAccessToken,
@@ -273,10 +194,6 @@ const orderRoutes = createOrderRoutes({
     moment,
     mongoose,
     ZALOPAY,
-    GMAIL_REFRESH_TOKEN,
-    GMAIL_USER,
-    mailTransporter,
-    sendEmailViaGmailAPI
 });
 
 const adminRoutes = createAdminRoutes({

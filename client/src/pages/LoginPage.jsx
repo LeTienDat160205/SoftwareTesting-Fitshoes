@@ -22,9 +22,7 @@ export default function LoginPage() {
     setError('');
     try {
       const res = await loginUser(email, password);
-      if (res.data?.needOtp) {
-        navigate('/verify-otp', { state: { email, from: 'login', redirect: redirectTo } });
-      } else if (res.data?.user) {
+      if (res.data?.user) {
         login(res.data.user, res.data?.token);
         navigate(redirectTo);
       }

@@ -11,7 +11,7 @@ FitShoes is a modern, full-stack e-commerce application for footwear, built with
 - **Frontend:** React, Vite, React Router, Context API
 - **Backend:** Node.js, Express
 - **Database:** MongoDB with Mongoose
-- **Auth:** JWT, OTP email verification, Google OAuth
+- **Auth:** JWT, email/password login, Google OAuth
 - **Payments:** ZaloPay sandbox integration
 - **AI Integration:** OpenAI / Gemini-backed chatbot
 
@@ -59,11 +59,10 @@ Fitshoes-main/
 
 ## Authentication Flow
 
-1. `POST /api/register` creates an account and sends an OTP.
-2. `POST /api/login` validates credentials and sends an OTP (or handles Google OAuth directly).
-3. `POST /api/verify-otp` completes sign-in and returns the JWT token.
-4. The frontend routes users contextually via `redirect` logic (e.g., back to the cart after authentication).
-5. Protected routes and admin panels verify the JWT and corresponding `role`/`canAccessAdmin` permissions.
+1. `POST /api/register` creates an account and returns a JWT token.
+2. `POST /api/login` validates credentials and returns a JWT token (Google OAuth is also supported).
+3. The frontend routes users contextually via `redirect` logic (e.g., back to the cart after authentication).
+4. Protected routes and admin panels verify the JWT and corresponding `role`/`canAccessAdmin` permissions.
 
 ## Environment Setup
 
@@ -79,8 +78,7 @@ cp .env.example .env
 - `MONGO_URI`
 - `JWT_SECRET`
 - `ADMIN_EMAIL` (Crucial for bootstrapping the initial admin owner account)
-- `GOOGLE_CLIENT_ID`, `GOOGLE_API_CLIENT_ID`, `GOOGLE_API_CLIENT_SECRET`, `GOOGLE_API_REFRESH_TOKEN`
-- `GMAIL_USER`, `GMAIL_APP_PASSWORD`
+- `GOOGLE_CLIENT_ID` (for Google OAuth login)
 - `OPENAI_API_KEY` or `GEMINI_API_KEY`
 - `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2`, `ZALOPAY_ENDPOINT`, `ZALOPAY_CALLBACK_URL`
 
@@ -106,7 +104,7 @@ The frontend runs on `http://localhost:5173` by default.
 
 ## API Architecture
 
-- **/api/auth**: Login, registration, OTP, Google Auth, session retrieval.
+- **/api/auth**: Login, registration, Google Auth, session retrieval.
 - **/api/products**: Public product listing and filtering.
 - **/api/admin**: Protected routes for orders, user management, product mutation, sales, and activity logs.
 - **/api/pay**: ZaloPay handshake and callback webhooks.

@@ -30,17 +30,8 @@ function logPasswordChange(userId, email) {
   });
 }
 
-function logOtpVerification(email, success) {
-  authLogger.info(success ? 'OTP Verified' : 'OTP Verification Failed', {
-    email,
-    success,
-    timestamp: new Date().toISOString()
-  });
-}
-
 module.exports = {
   logLoginAttempt,
   logAccessDenied,
-  logPasswordChange,
-  logOtpVerification
+  logPasswordChange
 };
