@@ -1,7 +1,23 @@
-# Ignore environment files and node_modules
-/server/.env
+﻿# Dependencies
 node_modules/
-*.log
+**/node_modules/
+
+# Build output
 dist/
+**/dist/
+
+# Environment secrets
 .env
-.DS_Storeclient/.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs and uploads
+*.log
+**/logs/
+server/uploads/
+
+# OS files
+.DS_Store
