@@ -11,6 +11,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const PasswordHasher = require('./PasswordHasher');
 const { OAuth2Client } = require('google-auth-library');
+const { configuredValue } = require('./utils/config');
 const User = require('./models/User');
 const Order = require('./models/Order');
 const Product = require('./models/Product');
@@ -61,7 +62,7 @@ const hasher = new PasswordHasher(10);
 const PORT = process.env.PORT || 8081;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/fitshoes';
 
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || process.env.GOOGLE_API_CLIENT_ID || '';
+const GOOGLE_CLIENT_ID = configuredValue(process.env.GOOGLE_CLIENT_ID) || configuredValue(process.env.GOOGLE_API_CLIENT_ID);
 let googleClient = null;
 if (GOOGLE_CLIENT_ID) {
     try {
@@ -127,6 +128,10 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
 
 app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', db: dbConnected, timestamp: new Date().toISOString() });
+});
+
+app.get('/api/auth/config', (req, res) => {
+    res.json({ googleClientId: GOOGLE_CLIENT_ID });
 });
 
 app.use((req, res, next) => {
@@ -210,6 +215,7 @@ const adminRoutes = createAdminRoutes({
 });
 
 app.use('/api', authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api', productRoutes);
 app.use('/api', userRoutes);
 app.use('/api', orderRoutes);

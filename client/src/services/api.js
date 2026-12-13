@@ -33,6 +33,8 @@ export const login = (email, password) =>
 export const loginGoogle = (credential) =>
   request('/api/login-google', { method: 'POST', body: JSON.stringify({ credential }) });
 
+export const getAuthConfig = () => request('/api/auth/config');
+
 export const register = (payload) =>
   request('/api/register', { method: 'POST', body: JSON.stringify(payload) });
 
@@ -84,8 +86,8 @@ export const fetchUserOrders = (userId) =>
   request(`/api/orders/user/${userId}`);
 
 // Chatbot 
-export const sendChatMessage = (message, userId, isAdmin) =>
-  request('/api/chat', { method: 'POST', body: JSON.stringify({ message, userId, isAdmin }) });
+export const sendChatMessage = (message, history = []) =>
+  request('/api/chat', { method: 'POST', body: JSON.stringify({ message, history }) });
 
 // Logs
 export const getLogs = (params = {}) => {

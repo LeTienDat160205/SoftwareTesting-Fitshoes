@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { useAuth } from '../contexts/AuthContext';
 import { sendChatMessage } from '../services/api';
 
 export default function ChatbotWidget() {
   const { t } = useLanguage();
-  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([{ role: 'bot', text: t('chatbot.welcome') }]);
   const [input, setInput] = useState('');
@@ -18,10 +16,11 @@ export default function ChatbotWidget() {
     setMessages((prev) => [...prev, { role: 'user', text }]);
     setLoading(true);
     try {
-      const res = await sendChatMessage(text, user?._id || user?.id || 'guest');
+      const history = messages.slice(1).filter(m => !m.error).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }));
+      const res = await sendChatMessage(text, history);
       setMessages((prev) => [...prev, { role: 'bot', text: res.data?.reply || '...' }]);
-    } catch {
-      setMessages((prev) => [...prev, { role: 'bot', text: '❌ Error' }]);
+    } catch (err) {
+      setMessages((prev) => [...prev, { role: 'bot', error: true, text: err.response?.data?.message || 'Không thể kết nối chatbot. Vui lòng thử lại.' }]);
     } finally {
       setLoading(false);
     }

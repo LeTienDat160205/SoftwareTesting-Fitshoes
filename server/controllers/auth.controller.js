@@ -89,7 +89,7 @@ module.exports = ({
 
             if (!googleClient) {
                 console.error('[Google Login] googleClient not initialized! CHECK GOOGLE_CLIENT_ID in .env');
-                return res.status(500).json({ success: false, message: 'Google client not configured on server' });
+                return res.status(503).json({ success: false, message: 'Đăng nhập Google chưa được cấu hình trên máy chủ' });
             }
 
             let payload;
@@ -115,6 +115,7 @@ module.exports = ({
                 return res.status(400).json({ success: false, message: 'Google token missing email' });
             }
 
+            if (!dbConnectedRef()) return res.status(503).json({ success: false, message: 'Database unavailable' });
             let user;
             try {
                 user = await User.findOne({ email });

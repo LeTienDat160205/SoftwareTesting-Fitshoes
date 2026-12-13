@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { loginUser, loginGoogle } from '../services/api';
+import { loginUser, loginGoogle, getAuthConfig } from '../services/api';
+import { loadGoogleIdentity } from '../services/googleIdentity';
 
 export default function LoginPage() {
   const { t } = useLanguage();
@@ -14,8 +15,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
+  const [googleStatus, setGoogleStatus] = useState('Đang tải đăng nhập Google…');
+  const googleButton = useRef(null);
 
-  useEffect(() => { document.title = `${t('login.title')} — FitShoes`; }, []);
+  useEffect(() => { document.title = `${t('login.title')} — FitShoes`; }, [t]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -32,24 +35,44 @@ export default function LoginPage() {
   }
 
   useEffect(() => {
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    if (window.google && clientId) {
-      window.google.accounts.id.initialize({
+    let active = true;
+    async function initializeGoogle() {
+      try {
+        let clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+        if (!clientId || /your_|placeholder/i.test(clientId)) {
+          clientId = (await getAuthConfig()).data.googleClientId;
+        }
+        if (!active) return;
+        if (!clientId) {
+          setGoogleStatus('Đăng nhập Google chưa được cấu hình.');
+          return;
+        }
+        const identity = await loadGoogleIdentity();
+        if (!active || !googleButton.current) return;
+        identity.initialize({
         client_id: clientId,
         callback: async (response) => {
+          if (!active) return;
           try {
             const res = await loginGoogle(response.credential);
+            if (!active) return;
             if (res.data?.user && res.data?.token) {
               login(res.data.user, res.data.token);
               navigate(redirectTo);
             }
-          } catch { setError('Google login failed'); }
+          } catch (err) { if (active) setError(err.response?.data?.message || 'Đăng nhập Google thất bại'); }
         },
       });
-      const container = document.getElementById('google-signin-btn');
-      if (container) window.google.accounts.id.renderButton(container, { theme: 'outline', size: 'large', width: 320 });
+        googleButton.current.replaceChildren();
+        identity.renderButton(googleButton.current, { theme: 'outline', size: 'large', width: 320 });
+        setGoogleStatus('');
+      } catch (err) {
+        if (active) setGoogleStatus(err.message || 'Không thể tải đăng nhập Google.');
+      }
     }
-  }, []);
+    initializeGoogle();
+    return () => { active = false; };
+  }, [login, navigate, redirectTo]);
 
   return (
     <div className="auth-body">
@@ -90,7 +113,8 @@ export default function LoginPage() {
 
               <div className="auth-divider">{t('login.or')}</div>
               <div className="google-signin-wrapper">
-                <div id="google-signin-btn"></div>
+                <div id="google-signin-btn" ref={googleButton}></div>
+                {googleStatus && <p role="status">{googleStatus}</p>}
                 <p className="google-note">{t('login.googleNote')}</p>
               </div>
 

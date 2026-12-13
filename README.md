@@ -102,6 +102,13 @@ npm run dev
 ```
 The frontend runs on `http://localhost:5173` by default.
 
+### Google Sign-In and AI chatbot
+
+- Set `GOOGLE_CLIENT_ID` in `server/.env` to a real Web OAuth client ID. Register your frontend origin (for example `http://localhost:5173`) in Google Cloud's Authorized JavaScript origins. The frontend reads this public ID from `/api/auth/config`; `VITE_GOOGLE_CLIENT_ID` is an optional frontend override and must match the server ID.
+- Set a real `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in `server/.env`. Alternatively, set `OPENAI_API_KEY` and optionally `OPENAI_MODEL`. Gemini is used when both keys are configured.
+- Restart the backend after changing its environment. Example values beginning with `your_` do not enable these services. API keys remain on the backend.
+- Run chatbot regression checks with `cd server` then `node --test tests/chatbot.test.js`. Provider responses are mocked; real OAuth and AI requests require valid credentials.
+
 ## API Architecture
 
 - **/api/auth**: Login, registration, Google Auth, session retrieval.
