@@ -1,0 +1,4902 @@
+{
+  "info": {
+    "name": "FitShoes - Test Case",
+    "description": "Các test case từ file Testcase.xlsx, giữ nguyên mã và tên. Chạy cả collection theo đúng thứ tự, dùng environment \"FitShoes - Local\".",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Chuẩn bị dữ liệu",
+      "item": [
+        {
+          "name": "[Chuẩn bị] Kiểm tra server và tạo mã lần chạy",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = () => Math.floor(Math.random() * 254) + 1;",
+                  "const runId = Date.now();",
+                  "['adminToken','userToken','userBToken','userId','userBId','userCId','userDId','adminId','p1','p2','pNew','order1','order2','trans1','trans2','orderPaid','transPaid'].forEach(k => pm.collectionVariables.set(k, ''));",
+                  "pm.collectionVariables.set('clientIp', '10.' + n() + '.' + n() + '.' + n());",
+                  "pm.collectionVariables.set('runId', runId);",
+                  "pm.collectionVariables.set('password', 'Test@123456');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const ready = pm.response.code === 200 && pm.response.json().db === true;",
+                  "pm.test('Đã kết nối MongoDB', () => pm.expect(ready).to.eql(true));",
+                  "if (!ready) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Chuẩn bị] Đăng nhập admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const ok = pm.response.code === 200;",
+                  "if (ok) {",
+                  "  pm.collectionVariables.set('adminToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('adminId', pm.response.json().user._id);",
+                  "}",
+                  "pm.test('Tài khoản là owner admin', () => pm.expect(pm.response.json().user.role).to.eql('admin'));",
+                  "if (!ok) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Chuẩn bị] Đăng ký user B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('userBToken', pm.response.json().token);",
+                  "pm.collectionVariables.set('userBId', pm.response.json().user._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"User B\",\n  \"email\": \"b.{{runId}}@example.com\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Chuẩn bị] Tạo sản phẩm 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('p1', pm.response.json().product._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/add",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "add"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Giày chạy bộ Postman {{runId}}\",\n  \"title_vi\": \"Giày chạy bộ Postman {{runId}}\",\n  \"price\": 1234000,\n  \"brand\": \"PostmanTest\",\n  \"description_vi\": \"Giày chạy bộ (running) cho nam\",\n  \"gender\": \"male\",\n  \"category\": \"running\",\n  \"inventory\": [\n    {\n      \"size\": 40,\n      \"quantity\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Chuẩn bị] Tạo sản phẩm 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('p2', pm.response.json().product._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/add",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "add"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Giày tập gym Postman {{runId}}\",\n  \"title_vi\": \"Giày tập gym Postman {{runId}}\",\n  \"price\": 1500000,\n  \"brand\": \"PostmanTest\",\n  \"description_vi\": \"Giày chạy bộ (running) cho nam\",\n  \"gender\": \"male\",\n  \"category\": \"running\",\n  \"inventory\": [\n    {\n      \"size\": 40,\n      \"quantity\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Quản lý tài khoản và xác thực",
+      "item": [
+        {
+          "name": "TC_001 - Đăng ký tài khoản thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Thông báo: Đăng ký thành công', () => pm.expect(pm.response.json().message).to.eql('Đăng ký thành công'));",
+                  "pm.collectionVariables.set('userId', pm.response.json().user._id);",
+                  "pm.collectionVariables.set('userToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** name = \"Nguyễn Văn A\", email mới, password hợp lệ, phone, gender, address\n\n**Kết quả mong đợi:** Hệ thống tạo tài khoản mới, trả 201 và thông báo đăng ký thành công.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyễn Văn A\",\n  \"email\": \"a.{{runId}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0900000001\",\n  \"gender\": \"male\",\n  \"address\": \"Hà Nội\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_002 - Đăng ký email có chữ hoa/khoảng trắng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('userCId', pm.response.json().user._id);",
+                  "pm.test('Email được chuẩn hóa', () => pm.expect(pm.response.json().user.email).to.eql(pm.variables.replaceIn('user.{{runId}}@mail.com')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** email = \" USER@MAIL.COM \"\n\n**Kết quả mong đợi:** Email được chuẩn hóa về chữ thường, tạo tài khoản nếu chưa tồn tại",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"User C\",\n  \"email\": \" USER.{{runId}}@MAIL.COM \",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_003 - Đăng ký với số điện thoại/giới tính/địa chỉ tùy chọn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('userDId', pm.response.json().user._id);",
+                  "check('Thông tin bổ sung được lưu', async () => {",
+                  "  const u = (await api('GET', '/api/admin/users/' + V('userDId'), 'adminToken')).json().user;",
+                  "  pm.expect(u).to.include({ phone: '0912345678', gender: 'female', address: '12 Nguyễn Trãi, Hà Nội' });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** phone, gender, address có giá trị hợp lệ\n\n**Kết quả mong đợi:** Thông tin bổ sung được lưu vào hồ sơ user",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"User D\",\n  \"email\": \"d.{{runId}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"0912345678\",\n  \"gender\": \"female\",\n  \"address\": \"12 Nguyễn Trãi, Hà Nội\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_004 - Đăng nhập bằng email/mật khẩu đúng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Có JWT và thông tin người dùng', () => {",
+                  "  pm.expect(pm.response.json().token.split('.')).to.have.lengthOf(3);",
+                  "  pm.expect(pm.response.json().user._id).to.eql(pm.collectionVariables.get('userId'));",
+                  "});",
+                  "pm.collectionVariables.set('userToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** email đã đăng ký, password đúng\n\n**Kết quả mong đợi:** Trả success true, cấp JWT token và thông tin người dùng; đăng nhập thành công.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"a.{{runId}}@example.com\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_005 - Lấy thông tin người dùng hiện tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Đúng user, không có passwordHash', () => {",
+                  "  pm.expect(pm.response.json().user._id).to.eql(pm.collectionVariables.get('userId'));",
+                  "  pm.expect(pm.response.text()).to.not.include('passwordHash');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** Token JWT hợp lệ, GET /api/me\n\n**Kết quả mong đợi:** Trả success true và thông tin user đã sanitize"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_006 - Cập nhật hồ sơ thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('Dữ liệu đã lưu', async () => {",
+                  "  const u = (await api('GET', '/api/me', 'userToken')).json().user;",
+                  "  pm.expect(u).to.include({ name: 'Nguyễn Văn A (mới)', phone: '0987654321', gender: 'other', address: 'Đà Nẵng', bio: 'Thích chạy bộ' });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token hợp lệ, name/phone/gender/address/bio hợp lệ\n\n**Kết quả mong đợi:** Trả success true, thông tin user được cập nhật",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyễn Văn A (mới)\",\n  \"phone\": \"0987654321\",\n  \"gender\": \"other\",\n  \"address\": \"Đà Nẵng\",\n  \"bio\": \"Thích chạy bộ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_007 - Upload ảnh đại diện thành công",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = 'FitShoesBoundary';",
+                  "pm.variables.set('multipartBody', ['--' + b, 'Content-Disposition: form-data; name=\"avatar\"; filename=\"avatar.png\"', 'Content-Type: image/png', '', 'noi dung tep kiem thu', '--' + b + '--', ''].join('\\r\\n'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const url = pm.response.json().avatarUrl;",
+                  "pm.collectionVariables.set('avatarUrl', url);",
+                  "check('avatar của user được cập nhật', async () => pm.expect((await api('GET', '/api/me', 'userToken')).json().user.avatar).to.eql(url));",
+                  "check('Tệp được lưu trong uploads', async () => pm.expect((await api('GET', url)).code).to.eql(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=FitShoesBoundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile",
+                "upload"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** POST /api/profile/upload; multipart field avatar = ảnh PNG/JPG hợp lệ\n\n**Kết quả mong đợi:** Trả success = true, có avatarUrl; trường avatar của user được cập nhật và ảnh được lưu trong thư mục uploads.\n\n**Ghi chú:** Tệp được dựng sẵn trong script để không phải chọn file trên máy. Server chỉ kiểm tra kiểu tệp (MIME) và dung lượng, không kiểm tra nội dung ảnh.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{multipartBody}}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_008 - Đăng ký thiếu họ tên",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thông báo: Thiếu thông tin', () => pm.expect(pm.response.json().message).to.eql('Thiếu thông tin'));",
+                  "check('Không tạo tài khoản', async () => {",
+                  "  const users = (await api('GET', '/api/admin/users', 'adminToken')).json().users;",
+                  "  pm.expect(users.map(u => u.email)).to.not.include(pm.variables.replaceIn('tc008.{{runId}}@example.com'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** name rỗng, email mới, password hợp lệ\n\n**Kết quả mong đợi:** Trả 400, thông báo \"Thiếu thông tin\", không tạo tài khoản",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"email\": \"tc008.{{runId}}@example.com\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_009 - Đăng ký thiếu email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thông báo: Thiếu thông tin', () => pm.expect(pm.response.json().message).to.eql('Thiếu thông tin'));",
+                  "check('Không tạo tài khoản', async () => {",
+                  "  const users = (await api('GET', '/api/admin/users', 'adminToken')).json().users;",
+                  "  pm.expect(users.filter(u => !u.email)).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** name hợp lệ, email rỗng, password hợp lệ\n\n**Kết quả mong đợi:** Trả 400, thông báo \"Thiếu thông tin\", không tạo tài khoản",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thiếu email\",\n  \"email\": \"\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_010 - Đăng ký thiếu mật khẩu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thông báo: Thiếu thông tin', () => pm.expect(pm.response.json().message).to.eql('Thiếu thông tin'));",
+                  "check('Không tạo tài khoản', async () => {",
+                  "  const users = (await api('GET', '/api/admin/users', 'adminToken')).json().users;",
+                  "  pm.expect(users.map(u => u.email)).to.not.include(pm.variables.replaceIn('tc010.{{runId}}@example.com'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** name hợp lệ, email mới, password rỗng\n\n**Kết quả mong đợi:** Trả 400, thông báo \"Thiếu thông tin\", không tạo tài khoản",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thiếu mật khẩu\",\n  \"email\": \"tc010.{{runId}}@example.com\",\n  \"password\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_011 - Đăng ký email đã tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Thông báo: Email đã tồn tại', () => pm.expect(pm.response.json().message).to.eql('Email đã tồn tại'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** email đã có trong CSDL\n\n**Kết quả mong đợi:** Trả 409, thông báo \"Email đã tồn tại\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Trùng\",\n  \"email\": \"a.{{runId}}@example.com\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_012 - Đăng nhập email không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Thông báo: Email hoặc mật khẩu không đúng', () => pm.expect(pm.response.json().message).to.eql('Email hoặc mật khẩu không đúng'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** email chưa đăng ký, password bất kỳ\n\n**Kết quả mong đợi:** Trả 401, thông báo \"Email hoặc mật khẩu không đúng\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"chua.dang.ky.{{runId}}@example.com\",\n  \"password\": \"batky\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_013 - Đăng nhập sai mật khẩu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Thông báo: Email hoặc mật khẩu không đúng', () => pm.expect(pm.response.json().message).to.eql('Email hoặc mật khẩu không đúng'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** email tồn tại, password sai\n\n**Kết quả mong đợi:** Trả 401, thông báo \"Email hoặc mật khẩu không đúng\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"a.{{runId}}@example.com\",\n  \"password\": \"SaiMatKhau\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_014 - Đăng nhập bỏ trống email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thông báo: Thiếu thông tin', () => pm.expect(pm.response.json().message).to.eql('Thiếu thông tin'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** email rỗng, password có giá trị\n\n**Kết quả mong đợi:** Trả 400, thông báo \"Thiếu thông tin\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_015 - Đăng nhập bỏ trống mật khẩu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thông báo: Thiếu thông tin', () => pm.expect(pm.response.json().message).to.eql('Thiếu thông tin'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** email hợp lệ, password rỗng\n\n**Kết quả mong đợi:** Trả 400, thông báo \"Thiếu thông tin\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"a.{{runId}}@example.com\",\n  \"password\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_016 - Upload ảnh đại diện bằng file không phải ảnh",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = 'FitShoesBoundary';",
+                  "pm.variables.set('multipartBody', ['--' + b, 'Content-Disposition: form-data; name=\"avatar\"; filename=\"tailieu.pdf\"', 'Content-Type: application/pdf', '', 'noi dung tep kiem thu', '--' + b + '--', ''].join('\\r\\n'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Thông báo: Only images allowed', () => pm.expect(pm.response.json().message).to.eql('Only images allowed'));",
+                  "check('Không cập nhật avatar', async () => pm.expect((await api('GET', '/api/me', 'userToken')).json().user.avatar).to.eql(V('avatarUrl')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=FitShoesBoundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile",
+                "upload"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** POST /api/profile/upload; multipart field avatar = file PDF hoặc TXT\n\n**Kết quả mong đợi:** Trả HTTP 400, success = false, thông báo \"Only images allowed\"; không cập nhật avatar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{multipartBody}}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_017 - Upload ảnh đại diện vượt quá 2MB",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = 'FitShoesBoundary';",
+                  "pm.variables.set('multipartBody', ['--' + b, 'Content-Disposition: form-data; name=\"avatar\"; filename=\"lon.png\"', 'Content-Type: image/png', '', 'a'.repeat(2 * 1024 * 1024 + 1), '--' + b + '--', ''].join('\\r\\n'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "check('Không cập nhật avatar', async () => pm.expect((await api('GET', '/api/me', 'userToken')).json().user.avatar).to.eql(V('avatarUrl')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=FitShoesBoundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile",
+                "upload"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** POST /api/profile/upload; field avatar = ảnh > 2MB\n\n**Kết quả mong đợi:** Trả HTTP 400 do Multer giới hạn fileSize 2MB; không cập nhật avatar.\n\n**Ghi chú:** Tệp được dựng sẵn trong script để không phải chọn file trên máy. Server chỉ kiểm tra kiểu tệp (MIME) và dung lượng, không kiểm tra nội dung ảnh.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{multipartBody}}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_018 - Upload ảnh đại diện khi chưa đăng nhập",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = 'FitShoesBoundary';",
+                  "pm.variables.set('multipartBody', ['--' + b, 'Content-Disposition: form-data; name=\"avatar\"; filename=\"avatar.png\"', 'Content-Type: image/png', '', 'noi dung tep kiem thu', '--' + b + '--', ''].join('\\r\\n'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "check('Không cập nhật avatar', async () => pm.expect((await api('GET', '/api/me', 'userToken')).json().user.avatar).to.eql(V('avatarUrl')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=FitShoesBoundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile",
+                "upload"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** POST /api/profile/upload; field avatar = ảnh hợp lệ; thiếu/sai Authorization Bearer token\n\n**Kết quả mong đợi:** Middleware authenticateJWT từ chối yêu cầu; không thực hiện upload và không thay đổi hồ sơ user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{multipartBody}}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_019 - Cập nhật hồ sơ bằng JWT không hợp lệ",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('badToken', 'jwt-sai-dinh-dang');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "check('Hồ sơ không đổi', async () => pm.expect((await api('GET', '/api/me', 'userToken')).json().user.phone).to.eql('0987654321'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{badToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** PUT /api/profile; Authorization Bearer token không hợp lệ; body có name/phone\n\n**Kết quả mong đợi:** Middleware authenticateJWT từ chối yêu cầu; thông tin hồ sơ không bị thay đổi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bị sửa\",\n  \"phone\": \"0000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sản phẩm và bộ lọc",
+      "item": [
+        {
+          "name": "TC_020 - Lấy danh sách sản phẩm thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const list = pm.response.json().data;",
+                  "pm.test('Có sản phẩm kiểm thử', () => pm.expect(list.map(p => p._id)).to.include(pm.collectionVariables.get('p1')));",
+                  "pm.test('Sắp xếp mới nhất trước', () => {",
+                  "  const t = list.map(p => new Date(p.createdAt).getTime());",
+                  "  pm.expect(t).to.eql([...t].sort((a, b) => b - a));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** GET /api/products\n\n**Kết quả mong đợi:** Trả success true và danh sách sản phẩm sắp xếp mới nhất"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_021 - Xem chi tiết sản phẩm MongoDB",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Đúng dữ liệu sản phẩm', () => {",
+                  "  const p = pm.response.json().data;",
+                  "  pm.expect(p._id).to.eql(pm.collectionVariables.get('p1'));",
+                  "  pm.expect(p.price).to.eql(1234000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{p1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{p1}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** id sản phẩm hợp lệ trong CSDL\n\n**Kết quả mong đợi:** Trả success true và dữ liệu sản phẩm đúng"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_033 - Thêm sản phẩm thành công bởi admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Thông báo: Thêm sản phẩm thành công', () => pm.expect(pm.response.json().message).to.eql('Thêm sản phẩm thành công'));",
+                  "pm.collectionVariables.set('pNew', pm.response.json().product._id);",
+                  "check('Ghi AdminLog ADD_PRODUCT', async () => {",
+                  "  const logs = (await api('GET', '/api/admin/activity-logs?limit=100&search=' + V('pNew'), 'adminToken')).json().logs;",
+                  "  pm.expect(logs.map(l => l.action)).to.include('ADD_PRODUCT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/add",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "add"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token admin, title_vi, price, inventory hợp lệ\n\n**Kết quả mong đợi:** Trả 201, thông báo \"Thêm sản phẩm thành công\", ghi log thêm sản phẩm\n\n**Ghi chú:** Test case chỉ yêu cầu 201, thông báo và log. Thực tế server không lưu inventory và category, xem BUG-01, BUG-02 trong collection Defects.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title_vi\": \"Giày TC_033 {{runId}}\",\n  \"price\": 990000,\n  \"inventory\": [\n    {\n      \"size\": 40,\n      \"quantity\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_034 - Cập nhật sản phẩm thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('Dữ liệu đã cập nhật', async () => pm.expect((await api('GET', '/api/products/' + V('pNew'))).json().data.price).to.eql(880000));",
+                  "check('Ghi AdminLog UPDATE_PRODUCT', async () => {",
+                  "  const logs = (await api('GET', '/api/admin/activity-logs?limit=100&search=' + V('pNew'), 'adminToken')).json().logs;",
+                  "  pm.expect(logs.map(l => l.action)).to.include('UPDATE_PRODUCT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{pNew}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{pNew}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** id hợp lệ, payload cập nhật hợp lệ\n\n**Kết quả mong đợi:** Trả success true, sản phẩm được cập nhật và ghi log",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Giày TC_034 {{runId}}\",\n  \"title_vi\": \"Giày TC_034 {{runId}}\",\n  \"price\": 880000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_035 - Xóa sản phẩm thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('Sản phẩm không còn trong danh sách', async () => pm.expect((await api('GET', '/api/products')).json().data.map(p => p._id)).to.not.include(V('pNew')));",
+                  "check('Ghi AdminLog DELETE_PRODUCT', async () => {",
+                  "  const logs = (await api('GET', '/api/admin/activity-logs?limit=100&search=' + V('pNew'), 'adminToken')).json().logs;",
+                  "  pm.expect(logs.map(l => l.action)).to.include('DELETE_PRODUCT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{pNew}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{pNew}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** id hợp lệ, token admin\n\n**Kết quả mong đợi:** Trả success true, sản phẩm bị xóa và ghi log"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_036 - Xem chi tiết sản phẩm không tồn tại (id chưa từng có)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Thông báo: Không tìm thấy sản phẩm', () => pm.expect(pm.response.json().message).to.eql('Không tìm thấy sản phẩm'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/000000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "000000000000000000000000"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** id không tồn tại\n\n**Kết quả mong đợi:** Trả 404, thông báo \"Không tìm thấy sản phẩm\""
+          },
+          "response": []
+        },
+        {
+          "name": "TC_036 - Xem chi tiết sản phẩm không tồn tại (id sản phẩm vừa xóa)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Thông báo: Không tìm thấy sản phẩm', () => pm.expect(pm.response.json().message).to.eql('Không tìm thấy sản phẩm'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{pNew}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{pNew}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** id không tồn tại\n\n**Kết quả mong đợi:** Trả 404, thông báo \"Không tìm thấy sản phẩm\"\n\n**Ghi chú:** getProductById dùng parseInt(id), nên id bắt đầu bằng chữ số (ví dụ 6b1f...) bị hiểu là sản phẩm mẫu số 6."
+          },
+          "response": []
+        },
+        {
+          "name": "TC_040 - Thêm sản phẩm thiếu thông tin (thiếu title_vi)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thông báo: Thiếu thông tin sản phẩm', () => pm.expect(pm.response.json().message).to.eql('Thiếu thông tin sản phẩm'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/add",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "add"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token admin, thiếu title_vi hoặc price\n\n**Kết quả mong đợi:** Trả 400, thông báo thiếu thông tin sản phẩm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_040 - Thêm sản phẩm thiếu thông tin (thiếu price)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thông báo: Thiếu thông tin sản phẩm', () => pm.expect(pm.response.json().message).to.eql('Thiếu thông tin sản phẩm'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/add",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "add"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token admin, thiếu title_vi hoặc price\n\n**Kết quả mong đợi:** Trả 400, thông báo thiếu thông tin sản phẩm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title_vi\": \"Thiếu giá\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_041 - User thường cập nhật sản phẩm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "check('Sản phẩm vẫn tồn tại, không đổi', async () => {",
+                  "  const r = await api('GET', '/api/products/' + V('p1'));",
+                  "  pm.expect(r.code).to.eql(200);",
+                  "  pm.expect(r.json().data.price).to.eql(1234000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{p1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{p1}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** PUT /api/products/:id; JWT user thường; body chứa trường sản phẩm cần cập nhật\n\n**Kết quả mong đợi:** Middleware authenticateJWT/requireAdminAccess từ chối yêu cầu; thông tin sản phẩm không bị thay đổi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Bị sửa\",\n  \"title_vi\": \"Bị sửa\",\n  \"price\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_042 - User thường xóa sản phẩm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "check('Sản phẩm vẫn tồn tại, không đổi', async () => {",
+                  "  const r = await api('GET', '/api/products/' + V('p1'));",
+                  "  pm.expect(r.code).to.eql(200);",
+                  "  pm.expect(r.json().data.price).to.eql(1234000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{p1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{p1}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** DELETE /api/products/:id; JWT user thường\n\n**Kết quả mong đợi:** Middleware authenticateJWT/requireAdminAccess từ chối yêu cầu; sản phẩm không bị xóa."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Giỏ hàng và đơn hàng",
+      "item": [
+        {
+          "name": "[Chuẩn bị] Tạo đơn 1 cho user A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.collectionVariables.set('trans1', pm.response.json().app_trans_id);",
+                  "check('Lấy id đơn', async () => {",
+                  "  const o = (await api('GET', '/api/admin/orders?search=' + V('trans1'), 'adminToken')).json().orders[0];",
+                  "  pm.collectionVariables.set('order1', o._id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1234000,\n  \"items\": [\n    {\n      \"id\": \"{{p1}}\",\n      \"title\": \"Giày Postman\",\n      \"size\": 40,\n      \"qty\": 1,\n      \"price\": 1234000\n    }\n  ],\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Chuẩn bị] Tạo đơn 2 cho user A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.collectionVariables.set('trans2', pm.response.json().app_trans_id);",
+                  "check('Lấy id đơn', async () => {",
+                  "  const o = (await api('GET', '/api/admin/orders?search=' + V('trans2'), 'adminToken')).json().orders[0];",
+                  "  pm.collectionVariables.set('order2', o._id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1234000,\n  \"items\": [\n    {\n      \"id\": \"{{p1}}\",\n      \"title\": \"Giày Postman\",\n      \"size\": 40,\n      \"qty\": 1,\n      \"price\": 1234000\n    }\n  ],\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_053 - Lấy lịch sử đơn hàng của chính user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const list = pm.response.json().orders;",
+                  "pm.test('Chỉ có đơn của user A', () => {",
+                  "  pm.expect(list).to.have.lengthOf.at.least(2);",
+                  "  list.forEach(o => pm.expect(o.userId).to.eql(pm.collectionVariables.get('userId')));",
+                  "});",
+                  "pm.test('Sắp xếp mới nhất trước', () => {",
+                  "  const t = list.map(o => new Date(o.createdAt).getTime());",
+                  "  pm.expect(t).to.eql([...t].sort((a, b) => b - a));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/user/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "user",
+                "{{userId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token user A, userId = A\n\n**Kết quả mong đợi:** Trả danh sách order của user A sắp xếp mới nhất"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_056 - User xem đơn hàng của user khác",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Thông báo: Forbidden', () => pm.expect(pm.response.json().message).to.eql('Forbidden'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/user/{{userBId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "user",
+                "{{userBId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token user A, userId = B\n\n**Kết quả mong đợi:** Trả 403 Forbidden"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_057 - Tạo đơn ZaloPay khi chưa đăng nhập",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const trans = pm.response.json().app_trans_id;",
+                  "check(\"Đơn được tạo dù không có JWT, userId = 'guest'\", async () => {",
+                  "  const o = (await api('GET', '/api/admin/orders?search=' + trans, 'adminToken')).json().orders[0];",
+                  "  await api('PUT', '/api/admin/orders/' + o._id + '/status', 'adminToken', { status: 'FAILED' });",
+                  "  pm.expect(o.status).to.eql('PENDING');",
+                  "  pm.expect(o.userId, 'userId').to.eql('guest');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** POST /api/pay/zalopay; body gồm amount, items; không gửi Authorization\n\n**Kết quả mong đợi:** Theo mã nguồn hiện tại route không gắn authenticateJWT; nếu ZaloPay trả return_code=1, API có thể tạo đơn với userId='guest'. Ghi nhận đây là rủi ro cần cân nhắc bổ sung xác thực ở chương trình.\n\n**Ghi chú:** PASS ở đây xác nhận rủi ro đã ghi trong test case: API cho tạo đơn khi chưa đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000,\n  \"items\": [\n    {\n      \"id\": \"{{p1}}\",\n      \"title\": \"Giày Postman\",\n      \"size\": 40,\n      \"qty\": 1,\n      \"price\": 1234000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Thanh toán ZaloPay và email",
+      "item": [
+        {
+          "name": "TC_058 - Tạo đơn ZaloPay thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const d = pm.response.json();",
+                  "pm.test('Có payUrl và app_trans_id', () => {",
+                  "  pm.expect(d.payUrl).to.match(/^https:/);",
+                  "  pm.expect(d.app_trans_id).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('transPaid', d.app_trans_id);",
+                  "check('Đơn PENDING trong CSDL', async () => {",
+                  "  const o = (await api('GET', '/api/admin/orders?search=' + d.app_trans_id, 'adminToken')).json().orders[0];",
+                  "  pm.collectionVariables.set('orderPaid', o._id);",
+                  "  pm.expect(o.status).to.eql('PENDING');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** amount > 0, items không rỗng, userId hợp lệ\n\n**Kết quả mong đợi:** Trả success true, payUrl, app_trans_id; tạo order PENDING",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1234000,\n  \"items\": [\n    {\n      \"id\": \"{{p1}}\",\n      \"title\": \"Giày Postman\",\n      \"size\": 40,\n      \"qty\": 1,\n      \"price\": 1234000\n    }\n  ],\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_059 - Callback ZaloPay thành công",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const payload = JSON.stringify({ app_trans_id: pm.collectionVariables.get('transPaid'), amount: 1234000 });",
+                  "const mac = CryptoJS.HmacSHA256(payload, pm.environment.get('zalopayKey2')).toString();",
+                  "pm.variables.set('callbackBody', JSON.stringify({ data: payload, mac }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('return_code = 1', () => pm.expect(pm.response.json().return_code).to.eql(1));",
+                  "check('Đơn chuyển SUCCESS', async () => pm.expect((await api('GET', '/api/admin/orders?search=' + V('transPaid'), 'adminToken')).json().orders[0].status).to.eql('SUCCESS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zalopay/callback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zalopay",
+                "callback"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** data hợp lệ, mac đúng, app_trans_id tồn tại\n\n**Kết quả mong đợi:** Cập nhật order thành SUCCESS, trả return_code = 1\n\n**Ghi chú:** Callback được ký bằng zalopayKey2 trong environment, giống cách ZaloPay ký.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{callbackBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_063 - Tạo đơn thiếu amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Thông báo: Thiếu dữ liệu đơn hàng', () => pm.expect(pm.response.json().message).to.eql('Thiếu dữ liệu đơn hàng'));",
+                  "check('Không tạo đơn hàng', async () => pm.expect((await api('GET', '/api/admin/orders?search=' + pm.variables.replaceIn('tc063-{{runId}}'), 'adminToken')).json().total).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** amount rỗng/null, items hợp lệ\n\n**Kết quả mong đợi:** HTTP 200, success = false, message = \"Thiếu dữ liệu đơn hàng\"; không tạo đơn hàng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": null,\n  \"items\": [\n    {\n      \"id\": \"{{p1}}\",\n      \"title\": \"Giày Postman\",\n      \"size\": 40,\n      \"qty\": 1,\n      \"price\": 1234000\n    }\n  ],\n  \"userId\": \"tc063-{{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_064 - Tạo đơn amount không hợp lệ (amount = 0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Thông báo: Thiếu dữ liệu đơn hàng', () => pm.expect(pm.response.json().message).to.eql('Thiếu dữ liệu đơn hàng'));",
+                  "check('Không tạo đơn hàng', async () => pm.expect((await api('GET', '/api/admin/orders?search=' + pm.variables.replaceIn('tc064a-{{runId}}'), 'adminToken')).json().total).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** amount = 0 hoặc amount âm, items hợp lệ\n\n**Kết quả mong đợi:** HTTP 200, success = false, message = \"Thiếu dữ liệu đơn hàng\"; không tạo đơn hàng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0,\n  \"items\": [\n    {\n      \"id\": \"{{p1}}\",\n      \"title\": \"Giày Postman\",\n      \"size\": 40,\n      \"qty\": 1,\n      \"price\": 1234000\n    }\n  ],\n  \"userId\": \"tc064a-{{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_064 - Tạo đơn amount không hợp lệ (amount âm)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Thông báo: Thiếu dữ liệu đơn hàng', () => pm.expect(pm.response.json().message).to.eql('Thiếu dữ liệu đơn hàng'));",
+                  "check('Không tạo đơn hàng', async () => pm.expect((await api('GET', '/api/admin/orders?search=' + pm.variables.replaceIn('tc064b-{{runId}}'), 'adminToken')).json().total).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** amount = 0 hoặc amount âm, items hợp lệ\n\n**Kết quả mong đợi:** HTTP 200, success = false, message = \"Thiếu dữ liệu đơn hàng\"; không tạo đơn hàng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": -1000,\n  \"items\": [\n    {\n      \"id\": \"{{p1}}\",\n      \"title\": \"Giày Postman\",\n      \"size\": 40,\n      \"qty\": 1,\n      \"price\": 1234000\n    }\n  ],\n  \"userId\": \"tc064b-{{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_065 - Tạo đơn items rỗng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Thông báo: Thiếu dữ liệu đơn hàng', () => pm.expect(pm.response.json().message).to.eql('Thiếu dữ liệu đơn hàng'));",
+                  "check('Không tạo đơn hàng', async () => pm.expect((await api('GET', '/api/admin/orders?search=' + pm.variables.replaceIn('tc065-{{runId}}'), 'adminToken')).json().total).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** amount hợp lệ, items = []\n\n**Kết quả mong đợi:** HTTP 200, success = false, message = \"Thiếu dữ liệu đơn hàng\"; không tạo đơn hàng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1234000,\n  \"items\": [],\n  \"userId\": \"tc065-{{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_066 - Cổng thanh toán từ chối",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));",
+                  "pm.test('Thông báo ZaloPay từ chối', () => pm.expect(pm.response.json().message).to.include('ZaloPay từ chối'));",
+                  "check('Không tạo đơn hàng', async () => pm.expect((await api('GET', '/api/admin/orders?search=' + pm.variables.replaceIn('tc066-{{runId}}'), 'adminToken')).json().total).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** ZaloPay return_code khác 1\n\n**Kết quả mong đợi:** Trả success false, thông báo ZaloPay từ chối, không tạo order thành công\n\n**Ghi chú:** Gửi userId dài hơn 50 ký tự để ZaloPay sandbox từ chối thật (return_code = 2).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1234000,\n  \"items\": [\n    {\n      \"id\": \"{{p1}}\",\n      \"title\": \"Giày Postman\",\n      \"size\": 40,\n      \"qty\": 1,\n      \"price\": 1234000\n    }\n  ],\n  \"userId\": \"tc066-{{runId}}-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_067 - Callback sai chữ ký MAC",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const payload = JSON.stringify({ app_trans_id: pm.collectionVariables.get('trans2'), amount: 1234000 });",
+                  "const mac = 'mac-sai';",
+                  "pm.variables.set('callbackBody', JSON.stringify({ data: payload, mac }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('return_code = -1, mac not equal', () => pm.expect(pm.response.json()).to.include({ return_code: -1, return_message: 'mac not equal' }));",
+                  "check('Đơn không chuyển SUCCESS', async () => pm.expect((await api('GET', '/api/admin/orders?search=' + V('trans2'), 'adminToken')).json().orders[0].status).to.eql('PENDING'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zalopay/callback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zalopay",
+                "callback"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** data hợp lệ nhưng mac sai\n\n**Kết quả mong đợi:** HTTP 200, return_code = -1, return_message = \"mac not equal\"; không cập nhật đơn thành SUCCESS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{callbackBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_068 - Query đơn thất bại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ZaloPay trả return_code = 2', () => pm.expect(pm.response.json().detail.return_code).to.eql(2));",
+                  "pm.test('status = FAILED', () => pm.expect(pm.response.json().status).to.eql('FAILED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay/query/khong-ton-tai-{{runId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay",
+                "query",
+                "khong-ton-tai-{{runId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** app_trans_id có return_code = 2\n\n**Kết quả mong đợi:** Trả status FAILED và cập nhật order FAILED\n\n**Ghi chú:** Dùng mã giao dịch không tồn tại để ZaloPay trả return_code = 2. Chỉ kiểm tra được status trả về; phần cập nhật đơn trong CSDL cần một giao dịch thất bại thật."
+          },
+          "response": []
+        },
+        {
+          "name": "TC_069 - Query đơn đang chờ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('return_code khác 1 và 2', () => pm.expect(pm.response.json().detail.return_code).to.not.be.oneOf([1, 2]));",
+                  "pm.test('status = PENDING', () => pm.expect(pm.response.json().status).to.eql('PENDING'));",
+                  "check('Đơn vẫn PENDING', async () => pm.expect((await api('GET', '/api/admin/orders?search=' + V('trans2'), 'adminToken')).json().orders[0].status).to.eql('PENDING'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pay/zalopay/query/{{trans2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pay",
+                "zalopay",
+                "query",
+                "{{trans2}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** app_trans_id có return_code khác 1/2\n\n**Kết quả mong đợi:** Trả status PENDING, giữ đơn đang chờ"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Quản trị hệ thống",
+      "item": [
+        {
+          "name": "TC_070 - Truy cập dashboard với owner admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('Tải được người dùng và đơn hàng', async () => {",
+                  "  pm.expect((await api('GET', '/api/admin/users', 'adminToken')).code).to.eql(200);",
+                  "  pm.expect((await api('GET', '/api/admin/orders', 'adminToken')).code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/revenue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "revenue"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token role = admin\n\n**Kết quả mong đợi:** Cho phép vào trang Admin và load dữ liệu"
+          },
+          "response": []
+        },
+        {
+          "name": "[Chuẩn bị] Cấp quyền cho user B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{userBId}}/grant",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{userBId}}",
+                "grant"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_071 - Truy cập dashboard với user được cấp quyền",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('Tải được người dùng và đơn hàng', async () => {",
+                  "  pm.expect((await api('GET', '/api/admin/users', 'userBToken')).code).to.eql(200);",
+                  "  pm.expect((await api('GET', '/api/admin/orders', 'userBToken')).code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/revenue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "revenue"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token user có canAccessAdmin = true\n\n**Kết quả mong đợi:** Cho phép vào trang Admin"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_072 - Lấy danh sách user thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Đủ name, email, role, canAccessAdmin', () => {",
+                  "  const u = pm.response.json().users.find(x => x._id === pm.collectionVariables.get('userId'));",
+                  "  pm.expect(u).to.include.all.keys('name', 'email', 'role', 'canAccessAdmin');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token admin access\n\n**Kết quả mong đợi:** Trả danh sách user gồm name, email, role, canAccessAdmin"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_073 - Xem chi tiết user thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Đúng user', () => pm.expect(pm.response.json().user._id).to.eql(pm.collectionVariables.get('userId')));",
+                  "pm.test('Không trả passwordHash', () => pm.expect(pm.response.text()).to.not.include('passwordHash'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token admin access, userId hợp lệ\n\n**Kết quả mong đợi:** Trả thông tin user, không trả passwordHash"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_074 - Cấp quyền admin access thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('canAccessAdmin = true', async () => pm.expect((await api('GET', '/api/admin/users/' + V('userId'), 'adminToken')).json().user.canAccessAdmin).to.eql(true));",
+                  "check('Ghi AdminLog GRANT_ACCESS', async () => {",
+                  "  const logs = (await api('GET', '/api/admin/activity-logs?limit=100&search=' + V('userId'), 'adminToken')).json().logs;",
+                  "  pm.expect(logs.map(l => l.action)).to.include('GRANT_ACCESS');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{userId}}/grant",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{userId}}",
+                "grant"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** owner admin, userId thường\n\n**Kết quả mong đợi:** User canAccessAdmin = true, ghi AdminLog GRANT_ACCESS"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_075 - Thu hồi quyền admin access",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('Quyền và thông tin cấp quyền đã xóa', async () => {",
+                  "  const u = (await api('GET', '/api/admin/users/' + V('userId'), 'adminToken')).json().user;",
+                  "  pm.expect(u).to.include({ canAccessAdmin: false, authorizedBy: null, authorizedAt: null });",
+                  "});",
+                  "check('Ghi AdminLog REVOKE_ACCESS', async () => {",
+                  "  const logs = (await api('GET', '/api/admin/activity-logs?limit=100&search=' + V('userId'), 'adminToken')).json().logs;",
+                  "  pm.expect(logs.map(l => l.action)).to.include('REVOKE_ACCESS');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{userId}}/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{userId}}",
+                "revoke"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** owner admin, user đã được cấp quyền\n\n**Kết quả mong đợi:** canAccessAdmin = false, xóa authorizedBy/authorizedAt, ghi log"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_076 - Chuyển quyền sở hữu thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('Target thành admin, owner cũ về user, có log', async () => {",
+                  "  const target = (await api('GET', '/api/me', 'userBToken')).json().user;",
+                  "  const old = (await api('GET', '/api/me', 'adminToken')).json().user;",
+                  "  // Trả lại quyền trước khi so sánh để không bao giờ mất tài khoản admin",
+                  "  const back = await api('PUT', '/api/admin/transfer-ownership', 'userBToken', { targetEmail: pm.variables.replaceIn('{{adminEmail}}') });",
+                  "  pm.expect(back.code, 'Trả lại quyền owner').to.eql(200);",
+                  "  pm.expect(target.role).to.eql('admin');",
+                  "  pm.expect(old.role).to.eql('user');",
+                  "  const logs = (await api('GET', '/api/admin/activity-logs?limit=100&search=' + V('userBId'), 'adminToken')).json().logs;",
+                  "  pm.expect(logs.map(l => l.action)).to.include('TRANSFER_OWNERSHIP');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/transfer-ownership",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "transfer-ownership"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** current owner, targetEmail của user tồn tại\n\n**Kết quả mong đợi:** Target thành role admin, owner cũ về user, ghi log\n\n**Ghi chú:** Sau khi kiểm tra, script tự chuyển quyền owner về lại tài khoản admin ban đầu. Nếu bị dừng giữa chừng, khởi động lại server: ADMIN_EMAIL trong .env sẽ được cấp lại quyền admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetEmail\": \"b.{{runId}}@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_077 - Lấy danh sách đơn hàng theo status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const d = pm.response.json();",
+                  "pm.test('Chỉ có đơn SUCCESS', () => {",
+                  "  pm.expect(d.orders).to.not.be.empty;",
+                  "  d.orders.forEach(o => pm.expect(o.status).to.eql('SUCCESS'));",
+                  "});",
+                  "pm.test('Có phân trang', () => pm.expect(d).to.include.all.keys('total', 'page', 'limit'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders?status=SUCCESS&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "SUCCESS"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** status = SUCCESS\n\n**Kết quả mong đợi:** Chỉ trả đơn SUCCESS, có phân trang"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_078 - Lọc đơn hàng theo ngày",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date();",
+                  "pm.variables.set('today', d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Đơn tạo hôm nay nằm trong kết quả (endDate tính hết ngày)', () => pm.expect(pm.response.json().orders.map(o => o._id)).to.include(pm.collectionVariables.get('order1')));",
+                  "check('Khoảng ngày khác không chứa đơn hôm nay', async () => pm.expect((await api('GET', '/api/admin/orders?startDate=2000-01-01&endDate=2000-01-02', 'adminToken')).json().total).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders?startDate={{today}}&endDate={{today}}&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** startDate và endDate hợp lệ\n\n**Kết quả mong đợi:** Chỉ trả đơn trong khoảng ngày, endDate tính hết ngày"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_079 - Cập nhật trạng thái đơn hàng thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('SUCCESS', () => pm.expect(pm.response.json().order.status).to.eql('SUCCESS'));",
+                  "check('PENDING rồi FAILED', async () => {",
+                  "  for (const status of ['PENDING', 'FAILED']) pm.expect((await api('PUT', '/api/admin/orders/' + V('order1') + '/status', 'adminToken', { status })).json().order.status).to.eql(status);",
+                  "});",
+                  "check('Ghi AdminLog UPDATE_ORDER_STATUS', async () => {",
+                  "  const logs = (await api('GET', '/api/admin/activity-logs?limit=100&search=' + V('order1'), 'adminToken')).json().logs;",
+                  "  pm.expect(logs.map(l => l.action)).to.include('UPDATE_ORDER_STATUS');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders/{{order1}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order1}}",
+                "status"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** orderId hợp lệ, status = FAILED/SUCCESS/PENDING\n\n**Kết quả mong đợi:** Đơn được cập nhật, ghi log UPDATE_ORDER_STATUS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SUCCESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_080 - Xem doanh thu tổng quan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "['totalRevenue', 'orderCount', 'avgOrderValue', 'todayRevenue', 'statusCounts'].forEach(k =>",
+                  "  pm.test('Có trường ' + k, () => pm.expect(pm.response.json().revenue).to.have.property(k)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/revenue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "revenue"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** Có đơn SUCCESS trong khoảng ngày\n\n**Kết quả mong đợi:** Trả totalRevenue, orderCount, avgOrderValue, todayRevenue, statusCounts"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_081 - Xem doanh thu theo khoảng ngày",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date();",
+                  "pm.variables.set('today', d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('Doanh thu = tổng đơn SUCCESS trong ngày', async () => {",
+                  "  const t = pm.variables.get('today');",
+                  "  const orders = (await api('GET', '/api/admin/orders?status=SUCCESS&limit=100&startDate=' + t + '&endDate=' + t, 'adminToken')).json().orders;",
+                  "  pm.expect(orders).to.not.be.empty;",
+                  "  pm.expect(pm.response.json().revenue.total).to.eql(orders.reduce((s, o) => s + o.amount, 0));",
+                  "});",
+                  "check('Khoảng ngày không có đơn: doanh thu = 0', async () => pm.expect((await api('GET', '/api/admin/revenue?startDate=2000-01-01&endDate=2000-01-02', 'adminToken')).json().revenue.total).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/revenue?startDate={{today}}&endDate={{today}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "revenue"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{today}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** startDate/endDate hợp lệ\n\n**Kết quả mong đợi:** Doanh thu chỉ tính đơn SUCCESS trong khoảng ngày"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_082 - Cài đặt sale theo danh sách sản phẩm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('modifiedCount = 2', () => pm.expect(pm.response.json().modifiedCount).to.eql(2));",
+                  "check('Sale được lưu', async () => {",
+                  "  const p = (await api('GET', '/api/products/' + V('p1'))).json().data;",
+                  "  pm.expect(p.salePrice).to.eql(777000);",
+                  "  pm.expect(p.saleEndDate).to.match(/^2099-12-31/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/products/sale",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products",
+                "sale"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** productIds hợp lệ, salePrice, saleEndDate\n\n**Kết quả mong đợi:** Cập nhật sale cho các sản phẩm, trả modifiedCount",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productIds\": [\n    \"{{p1}}\",\n    \"{{p2}}\"\n  ],\n  \"salePrice\": 777000,\n  \"saleEndDate\": \"2099-12-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_083 - Xóa sale sản phẩm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('salePrice và saleEndDate = null', async () => {",
+                  "  const p = (await api('GET', '/api/products/' + V('p1'))).json().data;",
+                  "  pm.expect(p).to.include({ salePrice: null, saleEndDate: null });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/products/sale",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products",
+                "sale"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** productIds hợp lệ, clearSale = true\n\n**Kết quả mong đợi:** salePrice và saleEndDate được đặt về null",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productIds\": [\n    \"{{p1}}\",\n    \"{{p2}}\"\n  ],\n  \"clearSale\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_084 - Upload ảnh sản phẩm thành công",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = 'FitShoesBoundary';",
+                  "pm.variables.set('multipartBody', ['--' + b, 'Content-Disposition: form-data; name=\"image\"; filename=\"shoe.png\"', 'Content-Type: image/png', '', 'noi dung tep kiem thu', '--' + b + '--', ''].join('\\r\\n'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const url = pm.response.json().imageUrl;",
+                  "pm.test('imageUrl thuộc /uploads/', () => pm.expect(url).to.match(/^\\/uploads\\//));",
+                  "check('Tệp được lưu', async () => pm.expect((await api('GET', url)).code).to.eql(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=FitShoesBoundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/products/upload-image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products",
+                "upload-image"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** POST /api/admin/products/upload-image; multipart field image = ảnh PNG/JPG\n\n**Kết quả mong đợi:** Trả success = true và imageUrl có đường dẫn /uploads/; file ảnh được lưu thành công.\n\n**Ghi chú:** Tệp được dựng sẵn trong script để không phải chọn file trên máy. Server chỉ kiểm tra kiểu tệp (MIME) và dung lượng, không kiểm tra nội dung ảnh.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{multipartBody}}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_085 - Xem nhật ký hoạt động quản trị",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const d = pm.response.json();",
+                  "pm.test('Có logs, total, page, pages', () => {",
+                  "  pm.expect(d).to.include.all.keys('logs', 'total', 'page', 'pages');",
+                  "  pm.expect(d.logs).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test('Sắp xếp mới nhất trước', () => {",
+                  "  const t = d.logs.map(l => new Date(l.createdAt).getTime());",
+                  "  pm.expect(t).to.eql([...t].sort((a, b) => b - a));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/activity-logs?page=1&limit=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "activity-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "30"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** GET /api/admin/activity-logs?page=1&limit=30\n\n**Kết quả mong đợi:** Trả success = true, logs là danh sách nhật ký hoạt động; có total, page và pages; sắp xếp mới nhất trước."
+          },
+          "response": []
+        },
+        {
+          "name": "TC_086 - Cập nhật trạng thái đơn với status sai",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thông báo: Invalid status', () => pm.expect(pm.response.json().message).to.eql('Invalid status'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders/{{order1}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order1}}",
+                "status"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** status = CANCELLED\n\n**Kết quả mong đợi:** Trả 400, message \"Invalid status\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_087 - Cập nhật trạng thái đơn không tồn tại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Thông báo: Order not found', () => pm.expect(pm.response.json().message).to.eql('Order not found'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/orders/000000000000000000000000/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "000000000000000000000000",
+                "status"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** orderId hợp lệ nhưng không có\n\n**Kết quả mong đợi:** Trả 404, message \"Order not found\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SUCCESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_088 - User thường truy cập Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** token user role=user, canAccessAdmin=false\n\n**Kết quả mong đợi:** Bị chặn truy cập, trả 403 hoặc điều hướng không đủ quyền"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_089 - Khách chưa đăng nhập truy cập Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** Không có token\n\n**Kết quả mong đợi:** Bị yêu cầu đăng nhập/trả 401"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_090 - Thu hồi quyền owner admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Thông báo: Cannot revoke access from admin owner', () => pm.expect(pm.response.json().message).to.eql('Cannot revoke access from admin owner'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{adminId}}/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{adminId}}",
+                "revoke"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** user target role = admin\n\n**Kết quả mong đợi:** Trả 403, message không thể thu hồi owner admin"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_091 - Xóa user thường",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "check('User không còn tồn tại', async () => pm.expect((await api('GET', '/api/admin/users/' + V('userDId'), 'adminToken')).code).to.eql(404));",
+                  "check('Ghi AdminLog DELETE_USER', async () => {",
+                  "  const logs = (await api('GET', '/api/admin/activity-logs?limit=100&search=' + V('userDId'), 'adminToken')).json().logs;",
+                  "  pm.expect(logs.map(l => l.action)).to.include('DELETE_USER');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{userDId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{userDId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** owner admin, userId thường\n\n**Kết quả mong đợi:** User bị xóa, ghi AdminLog DELETE_USER"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_092 - Xóa owner admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Thông báo: Cannot delete admin owner', () => pm.expect(pm.response.json().message).to.eql('Cannot delete admin owner'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{adminId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{adminId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** target role = admin\n\n**Kết quả mong đợi:** Trả 403, message không thể xóa admin owner"
+          },
+          "response": []
+        },
+        {
+          "name": "TC_093 - User không có quyền Admin upload ảnh sản phẩm",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = 'FitShoesBoundary';",
+                  "pm.variables.set('multipartBody', ['--' + b, 'Content-Disposition: form-data; name=\"image\"; filename=\"shoe.png\"', 'Content-Type: image/png', '', 'noi dung tep kiem thu', '--' + b + '--', ''].join('\\r\\n'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=FitShoesBoundary"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/products/upload-image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products",
+                "upload-image"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Dữ liệu đầu vào:** POST /api/admin/products/upload-image; field image = ảnh hợp lệ; JWT user thường\n\n**Kết quả mong đợi:** Middleware authenticateJWT/requireAdminRole từ chối yêu cầu; user thường không được upload ảnh sản phẩm.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{multipartBody}}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Chatbot AI",
+      "item": [
+        {
+          "name": "TC_094 - Gửi tin nhắn chatbot thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('reply có nội dung', () => pm.expect(pm.response.json().reply).to.be.a('string').and.not.empty);",
+                  "pm.test('Có model', () => pm.expect(pm.response.json()).to.have.property('model'));",
+                  "pm.test('Có timestamp', () => pm.expect(pm.response.json()).to.have.property('timestamp'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** message = \"Tư vấn giày chạy bộ nam\", userId hợp lệ\n\n**Kết quả mong đợi:** Trả success true, reply có nội dung tư vấn, model và timestamp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Tư vấn giày chạy bộ nam\",\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_095 - Tư vấn sản phẩm dựa trên dữ liệu live",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Nêu đúng giá 1.234.000 trong CSDL', () => pm.expect(pm.response.json().reply.replace(/[^0-9]/g, '')).to.include('1234000'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** CSDL có sản phẩm running, user hỏi giày running\n\n**Kết quả mong đợi:** Reply có sản phẩm/tên/giá phù hợp với dữ liệu live\n\n**Ghi chú:** AI trả lời tự do nên câu chữ có thể khác nhau giữa các lần chạy.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Cho tôi tên và giá của giày chạy bộ Postman {{runId}}\",\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_096 - Hỏi chính sách đặt hàng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Nói rõ phải đăng nhập/đăng ký', () => pm.expect(pm.response.json().reply.toLowerCase()).to.match(/đăng nhập|đăng ký/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** message = \"Tôi có cần đăng nhập để mua hàng không?\"\n\n**Kết quả mong đợi:** Bot nói rõ phải đăng nhập/đăng ký mới đặt hàng",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Tôi có cần đăng nhập để mua hàng không?\",\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_097 - Lưu lịch sử hội thoại theo user (câu 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** userId A hỏi 2 câu liên tiếp\n\n**Kết quả mong đợi:** Câu trả lời thứ 2 có ngữ cảnh từ câu trước",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Tôi đi giày size 43 và thích màu tím.\",\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_097 - Lưu lịch sử hội thoại theo user (câu 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Nhớ ngữ cảnh câu 1 (43, tím)', () => {",
+                  "  const r = pm.response.json().reply.toLowerCase();",
+                  "  pm.expect(r).to.include('43');",
+                  "  pm.expect(r).to.include('tím');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** userId A hỏi 2 câu liên tiếp\n\n**Kết quả mong đợi:** Câu trả lời thứ 2 có ngữ cảnh từ câu trước\n\n**Ghi chú:** Server không lưu lịch sử theo userId mà cần client gửi mảng history. Widget chat trên web có gửi history.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Tôi vừa nói tôi đi giày size bao nhiêu và thích màu gì?\",\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_098 - Xóa lịch sử chat thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat/clear",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat",
+                "clear"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** POST /api/chat/clear với userId có history\n\n**Kết quả mong đợi:** Trả success true, history của user bị xóa",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC_099 - Gửi tin nhắn rỗng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error = Message is required', () => pm.expect(pm.response.json().error).to.eql('Message is required'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chat"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Dữ liệu đầu vào:** message rỗng/null\n\n**Kết quả mong đợi:** Trả 400, error \"Message is required\"",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "99 - Dọn dữ liệu",
+      "item": [
+        {
+          "name": "[Dọn] Xóa user, sản phẩm và đưa đơn về FAILED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gọi API phụ để đối chiếu dữ liệu sau thao tác",
+                  "const V = k => pm.collectionVariables.get(k);",
+                  "const api = (method, path, token, body) => new Promise((resolve, reject) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}') + path, method,",
+                  "  header: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': V('clientIp') }, token ? { Authorization: 'Bearer ' + V(token) } : {}),",
+                  "  body: body ? { mode: 'raw', raw: JSON.stringify(body) } : undefined",
+                  "}, (err, res) => err ? reject(err) : resolve(res)));",
+                  "const check = (name, fn) => pm.test(name, done => { fn().then(() => done(), done); });",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "check('Dọn xong', async () => {",
+                  "  for (const k of ['order1', 'order2', 'orderPaid']) if (V(k)) await api('PUT', '/api/admin/orders/' + V(k) + '/status', 'adminToken', { status: 'FAILED' });",
+                  "  for (const k of ['p1', 'p2', 'pNew']) if (V(k)) await api('DELETE', '/api/products/' + V(k), 'adminToken');",
+                  "  for (const k of ['userId', 'userBId', 'userCId', 'userDId']) if (V(k)) await api('DELETE', '/api/admin/users/' + V(k), 'adminToken');",
+                  "  const left = (await api('GET', '/api/admin/users', 'adminToken')).json().users.map(u => u._id);",
+                  "  ['userId', 'userBId', 'userCId', 'userDId'].forEach(k => pm.expect(left).to.not.include(V(k)));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'X-Forwarded-For', value: pm.collectionVariables.get('clientIp') || '10.0.0.1' });"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "clientIp",
+      "value": ""
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "userBToken",
+      "value": ""
+    },
+    {
+      "key": "adminId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "userBId",
+      "value": ""
+    },
+    {
+      "key": "userCId",
+      "value": ""
+    },
+    {
+      "key": "userDId",
+      "value": ""
+    },
+    {
+      "key": "avatarUrl",
+      "value": ""
+    },
+    {
+      "key": "p1",
+      "value": ""
+    },
+    {
+      "key": "p2",
+      "value": ""
+    },
+    {
+      "key": "pNew",
+      "value": ""
+    },
+    {
+      "key": "order1",
+      "value": ""
+    },
+    {
+      "key": "order2",
+      "value": ""
+    },
+    {
+      "key": "trans1",
+      "value": ""
+    },
+    {
+      "key": "trans2",
+      "value": ""
+    },
+    {
+      "key": "orderPaid",
+      "value": ""
+    },
+    {
+      "key": "transPaid",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "fitshoes-postman-tests",
+  "private": true,
+  "scripts": {
+    "test:testcase": "newman run FitShoes.testcase.postman_collection.json -e FitShoes.local.postman_environment.json -r cli,htmlextra --reporter-htmlextra-export reports/testcase.html",
+    "test": "newman run FitShoes.regression.postman_collection.json -e FitShoes.local.postman_environment.json -r cli,htmlextra --reporter-htmlextra-export reports/regression.html",
+    "test:defects": "newman run FitShoes.defects.postman_collection.json -e FitShoes.local.postman_environment.json -r cli,htmlextra --reporter-htmlextra-export reports/defects.html"
+  },
+  "devDependencies": {
+    "newman": "^6.2.1",
+    "newman-reporter-htmlextra": "^1.23.1"
+  }
+}
