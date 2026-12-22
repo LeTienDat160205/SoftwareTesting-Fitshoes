@@ -1,0 +1,13 @@
+{
+  "name": "fitshoes-api-tests",
+  "private": true,
+  "scripts": {
+    "init-sheets": "node excel-api/init-sheets.js",
+    "test": "node excel-api/run.js",
+    "watch": "node excel-api/run.js --watch"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "newman": "^6.2.1"
+  }
+}
